@@ -3,8 +3,8 @@
 <p align="center"><strong>个人日程与群组待办，共用一张日历。</strong></p>
 <p align="center">
   <a href="https://124.220.23.245/"><strong>打开网页版</strong></a> ·
-  <a href="https://github.com/GH-ytym/note/releases/download/v1.0.0/Note-Server-Setup-1.0.0.exe"><strong>下载 Windows x64 版</strong></a> ·
-  <a href="https://github.com/GH-ytym/note/releases/download/v1.0.0/Note-Server-1.0.0.exe">便携版</a>
+  <a href="https://github.com/GH-ytym/note/releases/download/v1.1.0/Note-Server-Setup-1.1.0.exe"><strong>下载 Windows x64 版</strong></a> ·
+  <a href="https://github.com/GH-ytym/note/releases/download/v1.1.0/Note-Server-1.1.0.exe">便携版</a>
 </p>
 
 ![Note 月历，侧栏可切换个人空间和群组，右侧列出选中日期的安排](docs/images/v1.0.0/month.jpg)
@@ -59,7 +59,7 @@
 
 共享日程可以交给几位组织者一起编辑，改期后成员的日历会同步更新。共享待办则**每人单独勾选**，打开详情就能看到谁已经读完了这一章。
 
-首次使用时，注册账号即可进入个人空间。网页版和 Windows 版共用账号，换台电脑也能接着安排。[v1.0.0 发布说明](docs/releases/v1.0.0.md) · [使用反馈](https://github.com/GH-ytym/note/issues)
+首次使用时，注册账号即可进入个人空间。网页版和 Windows 版共用账号，换台电脑也能接着安排。[v1.1.0 发布说明](docs/releases/v1.1.0.md) · [使用反馈](https://github.com/GH-ytym/note/issues)
 
 ## To Developer
 

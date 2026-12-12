@@ -4,7 +4,7 @@ import {
   CaretLeft,
   CaretRight,
   ArrowsIn,
-  Crosshair,
+
   Plus,
   Check,
   X,
@@ -51,6 +51,7 @@ export default function CalendarToolbar({
         >
           <CaretLeft size={17} />
         </button>
+        <button className="today-link" onClick={onToday} aria-label="回到今天">今天</button>
         <button type="button" onClick={() => onMove(1)} aria-label="下一段日期">
           <CaretRight size={17} />
         </button>
@@ -59,6 +60,7 @@ export default function CalendarToolbar({
         <div className="picker-actions"><span className="picker-instruction">{picker.field === "endDate" ? "选择结束日期" : "选择开始日期"}</span><button ref={cancel} type="button" aria-label="取消日期选择" title="取消日期选择" onClick={onFinish}><X size={18} /></button><button className="picker-confirm" type="button" aria-label="完成日期选择" title="完成日期选择" onClick={onFinish}><Check size={18} /></button></div>
       ) : (
         <>
+          {search}
           <div
             className="calendar-view-switch"
             role="group"
@@ -81,10 +83,8 @@ export default function CalendarToolbar({
               </button>
             ))}
           </div>
-          {search}
           {view === "day" && (
             <div className="day-view-options">
-              <span className="view-slider" aria-hidden="true" style={{ transform: `translateX(${["year", "month", "week", "day"].indexOf(view) * 30}px)` }} />
             {([["timeline", "时间轴"], ["clock", "时钟"], ["tags", "标签"]] as const).map(([mode, label]) => (
                 <label className="day-style-toggle" key={mode}>
                   <input type="checkbox" checked={dayStyle === mode} onChange={() => onDayStyle(mode)} />{label}
@@ -96,11 +96,9 @@ export default function CalendarToolbar({
             <button onClick={onMini} title="小窗模式" aria-label="小窗模式">
               <ArrowsIn size={18} />
             </button>
-            <button onClick={onToday} title="回到今天" aria-label="回到今天">
-              <Crosshair size={18} />
-            </button>
+
             <button onClick={onCreate} title="新建" aria-label="新建">
-              <Plus size={18} />
+              <Plus size={14} weight="bold" />新建
             </button>
           </div>
         </>

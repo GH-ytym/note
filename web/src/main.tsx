@@ -7,6 +7,7 @@ import AuthGate from "./components/AuthGate";
 import { GroupsProvider } from "./groups";
 import { ProfileProvider } from "./profile";
 import "./styles.css";
+import "./styles/precision.css";
 
 const searchParams = new URLSearchParams(window.location.search);
 const windowRole = searchParams.get("window") || "calendar";

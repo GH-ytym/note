@@ -41,14 +41,18 @@ import {
 } from "../lib/calendar";
 
 export default function CalendarWindow({
+  collapsed = false,
   active = true,
   initialView,
   onMiniChange,
   onPickingChange,
   initialDate = TODAY_KEY,
-}: { active?: boolean; initialView?: View; initialDate?: string; onPickingChange?: (picking: boolean) => void; onMiniChange?: (mini: boolean) => void } = {}) {
+}: { collapsed?: boolean; active?: boolean; initialView?: View; initialDate?: string; onPickingChange?: (picking: boolean) => void; onMiniChange?: (mini: boolean) => void } = {}) {
   const { settings } = useAppearance();
-  const { selected: selectedGroup } = useGroups();
+  const { selected: selectedGroup, groups } = useGroups();
+  const [pins, setPins] = useState<number[]>([]);
+  const overlay = useMemo(() => groups.filter(g => pins.includes(g.id) && g.id !== selectedGroup?.id)
+    .map(g => g.id), [groups, pins, selectedGroup]);
   const [currentMonth, setCurrentMonth] = useState(() =>
     monthFromKey(initialDate),
   );
@@ -191,8 +195,10 @@ export default function CalendarWindow({
     loading: calendarLoading,
     error: calendarError,
     refresh: refreshCalendar,
-  } = useCalendarItems(range.from, range.to, selectedGroup?.id ?? null, active);
-  const events = useMemo(() => assignEventTracks(rawEvents, eventTracks.current), [rawEvents]);
+  } = useCalendarItems(range.from, range.to, overlay.length ? undefined : selectedGroup?.id ?? null, active);
+  const events = useMemo(() => assignEventTracks(
+    rawEvents.filter(item => item.groupId === selectedGroup?.id || overlay.includes(item.groupId ?? 0)),
+    eventTracks.current), [rawEvents, selectedGroup, overlay]);
 
   useEffect(() => {
     if (!searchTarget || calendarLoading) return;
@@ -466,7 +472,9 @@ export default function CalendarWindow({
         "--selection-ink": readableSelectionInk(selectionColor),
       }}
     >
-      {!mini && <GroupSidebar disabled={calendarPicking} onSettings={() => openUtility("settings")} />}
+      {!mini && <GroupSidebar collapsed={collapsed} month={currentMonth} date={selectedDate}
+        onDay={openDay} pins={pins} onToggle={id => setPins(old => old.includes(id) ? old.filter(n => n !== id) : [...old, id])}
+        disabled={calendarPicking} onSettings={() => openUtility("settings")} />}
       <div className="workspace-stack">
         <div className="month-stack">
           <section

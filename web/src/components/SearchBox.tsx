@@ -27,6 +27,17 @@ export default function SearchBox({ open, onOpen, onSelect, limit, defaultSplit 
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    function focusSearch(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && input.current?.getClientRects().length) {
+        e.preventDefault();
+        input.current.focus();
+        input.current.select();
+      }
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -106,6 +117,7 @@ export default function SearchBox({ open, onOpen, onSelect, limit, defaultSplit 
     <input ref={input} aria-label="搜索当前群组的待办和日程" placeholder={groupID ? "搜索当前群组" : "请先选择群组"} disabled={!groupID} value={keyword}
       aria-expanded={open} aria-controls="search-results" onFocus={() => { if (keyword.trim()) onOpen(true); }}
       onChange={event => { setKeyword(event.target.value); setPage(1); onOpen(Boolean(event.target.value.trim())); }} />
+    {!keyword && <kbd aria-hidden="true">{navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K"}</kbd>}
     {keyword && <button aria-label="清空搜索" onClick={() => { setKeyword(""); onOpen(false); input.current?.focus(); }}><X size={14} /></button>}
     {open && createPortal(<div ref={panel} id="search-results" className={`search-panel ${expanded ? "is-expanded" : "is-compact"}`} style={!expanded ? position : undefined} role="dialog" aria-modal={expanded || undefined} aria-label={expanded ? "详细搜索结果" : "搜索结果"} aria-busy={loading}>
       <header {...drag}>{expanded && <button aria-label="返回日历" onClick={() => onOpen(false)}><ArrowLeft size={18} />返回</button>}<strong>{expanded ? "搜索结果" : "快速搜索"}</strong>

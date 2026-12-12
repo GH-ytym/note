@@ -108,8 +108,8 @@
 @media(max-width:600px) { .story-group {flex-wrap:wrap;} }
 /* 桌面宽度下给资料栏留出位置，日历仍能完整显示七天。 */
 @media(min-width:1000px) {
- body:has(.group-info-drawer[open]) .workspace-calendar { margin-right:390px; }
- body:has(.group-info-drawer[open]) .workspace-page { margin-right:390px; padding-inline:28px; }
+ body:has(.group-info-drawer[open]) .workspace-calendar { margin-right:320px; }
+ body:has(.group-info-drawer[open]) .workspace-page { margin-right:320px; padding-inline:28px; }
 }
 .group-info-drawer .member-list { max-height:none; overflow:visible; }
 

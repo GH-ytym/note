@@ -84,12 +84,13 @@ export default function CalendarTimeline({
             ))}
           </div>
           {days.map((key) => {
-            const { segments, tracks } = layoutDay(
+            const { segments, tracks: limit } = layoutDay(
               items,
               key,
               trackCount,
             );
-            const todos = layoutTimelineTodos(items, key, tracks);
+            const todos = layoutTimelineTodos(items, key, limit);
+            const tracks = week ? Math.max(1, ...segments.map(s => s.track + 1), ...todos.map(t => t.track + 1)) : limit;
             return (
               <div className="timeline-day" key={key} aria-label={key}>
                 {segments.map((segment) => {
@@ -121,7 +122,7 @@ export default function CalendarTimeline({
                       {!segment.continuesBefore && <span className="timeline-resize is-start" data-time-edge="start" title="拖动调整开始时间" />}
                       {!segment.continuesAfter && <span className="timeline-resize is-end" data-time-edge="end" title="拖动调整结束时间" />}
                       <span className="timeline-event-title">
-                        {segment.continuesBefore ? "↑ " : ""}
+                        {segment.continuesBefore ? "↑ " : item.time + " "}
                         {item.title}
                         {segment.continuesAfter ? " ↓" : ""}
                       </span>

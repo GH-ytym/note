@@ -1,3 +1,4 @@
+import { SidebarSimple } from "@phosphor-icons/react";
 import { createContext, useEffect, useState, useRef } from "react";
 import type { ReactNode } from "react";
 import useNotifications from "../hooks/useNotifications";
@@ -23,6 +24,7 @@ export default function Workspace() {
   const dragId = useRef<string | null>(null);
   const strip = useRef<HTMLElement>(null);
   const [picking, setPicking] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [mini, setMini] = useState(false);
   const [active, setActive] = useState("calendar");
   // 保留详情页最近一次收到的卡片，避免重连仅加载第一页后退回旧状态。
@@ -67,7 +69,7 @@ export default function Workspace() {
     if (!card) return null;
     return <NotificationDetail card={card} active={active === tab.id && !mini}/>;
   }
-  return <InboxContext.Provider value={inbox}><div className="workspace"><header className="workspace-topbar" hidden={mini} {...drag}><nav inert={picking} ref={strip} className="workspace-tabs" aria-label="页面标签" onWheel={event => {
+  return <InboxContext.Provider value={inbox}><div className="workspace"><header className="workspace-topbar" hidden={mini} {...drag}><button className="rail-toggle" hidden={active !== "calendar"} disabled={picking} aria-label={collapsed ? "展开侧栏" : "收起侧栏"} onClick={() => setCollapsed(!collapsed)}><SidebarSimple size={16}/></button><nav inert={picking} ref={strip} className="workspace-tabs" aria-label="页面标签" onWheel={event => {
     if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY;
   }}>{tabs.map(tab => <div key={tab.id} draggable className={active === tab.id ? "active" : ""}
     onDragStart={event => { dragId.current = tab.id; event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", tab.id); }}
@@ -83,5 +85,5 @@ export default function Workspace() {
     <button className="tab-title" title={tab.title} aria-current={active === tab.id ? "page" : undefined} onClick={() => setActive(tab.id)}
       onKeyDown={event => { if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { event.preventDefault(); const i = tabs.findIndex(t => t.id === tab.id); const target = tabs[i + (event.key === "ArrowLeft" ? -1 : 1)]; if (target) move(tab.id, target.id); } }}>{tab.title}</button>
     {tab.id !== "calendar" && <button className="tab-close" aria-label={`关闭${tab.title}`} onClick={() => close(tab.id)}>×</button>}
-  </div>)}</nav><WindowControls variant="hide-app" /></header><div className="workspace-calendar" hidden={!mini && active !== "calendar"}><CalendarWindow active={mini || active === "calendar"} onPickingChange={setPicking} onMiniChange={setMini} /></div>{tabs.filter(tab => tab.id !== "calendar").map(tab => <section key={tab.id} hidden={mini || active !== tab.id} className="workspace-page">{content(tab)}</section>)}</div></InboxContext.Provider>;
+  </div>)}</nav><WindowControls variant="hide-app" /></header><div className="workspace-calendar" hidden={!mini && active !== "calendar"}><CalendarWindow collapsed={collapsed} active={mini || active === "calendar"} onPickingChange={setPicking} onMiniChange={setMini} /></div>{tabs.filter(tab => tab.id !== "calendar").map(tab => <section key={tab.id} hidden={mini || active !== tab.id} className="workspace-page">{content(tab)}</section>)}</div></InboxContext.Provider>;
 }

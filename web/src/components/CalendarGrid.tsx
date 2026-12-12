@@ -9,7 +9,7 @@ interface Props {
  onOpenDay: (key: string) => void; onOpenEvent: (item: CalendarItem) => void; onPointerLeave: () => void;
 }
 import { useLayoutEffect, useRef, useState } from "react";
-import { layoutDay, occursOnDay } from "../lib/timeline";
+import { occursOnDay } from "../lib/timeline";
 import { TODAY_KEY, WEEKDAYS, calendarNote } from "../lib/calendar";
 
 export default function CalendarGrid({
@@ -118,31 +118,21 @@ function MonthCellItems({ items, date, size, picking, onOpen, onMore }: {
  items: CalendarItem[]; date: string; size: {width: number; height: number}; picking: boolean;
  onOpen: (item: CalendarItem) => void; onMore: () => void;
 }) {
- const todos = items.filter(item => item.kind === "todo");
- const columns = Math.max(1, Math.floor((size.width - 40) / 16));
- const half = size.height / 2;
- const todoRows = Math.max(1, Math.floor((half - 6) / 16));
- const todoOverflow = todos.length > todoRows * columns;
- const visibleTodoRows = Math.max(1, Math.floor((half - 6 - (todoOverflow ? 12 : 0)) / 16));
- const hiddenTodos = Math.max(0, todos.length - visibleTodoRows * columns);
- const segments = layoutDay(items, date, 100000).segments;
- const laneCount = Math.max(0, ...segments.map(segment => segment.track + 1));
- const eventRows = Math.max(1, Math.floor((half - 6) / 12));
- const eventOverflow = laneCount > eventRows;
- const visibleEventRows = Math.max(1, Math.floor((half - 6 - (eventOverflow ? 12 : 0)) / 12));
- const hiddenEvents = segments.filter(segment => segment.track >= visibleEventRows).length;
- return <div className="month-cell-items" aria-hidden={picking || undefined} inert={picking || undefined}>
-   <div className="month-todo-half" aria-label={date + "待办"}>
-     <div className="month-todo-clip" style={{height: visibleTodoRows * 16, gridTemplateColumns: 'repeat(' + columns + ', 16px)'}}>
-       {todos.map(item => <button key={item.id} type="button" data-search-key={'todo-' + item.todoId} className={'month-todo-dot ' + (item.occurrenceDone ? 'is-done' : 'is-pending')} style={{color: item.color}} title={item.title + ' ' + item.time} aria-label={item.title + (item.occurrenceDone ? '，已完成' : '，未完成')} onClick={() => onOpen(item)}><span /></button>)}
-     </div>
-     {hiddenTodos > 0 && <button className="month-more" aria-label={date + '还有' + hiddenTodos + '条待办，查看当天'} onClick={onMore}>+{hiddenTodos}</button>}
-   </div>
-   <div className="month-event-half" aria-label={date + "日程"}>
-     <div className="month-event-clip" style={{height: visibleEventRows * 12}}><div style={{position:'relative',height: laneCount * 12}}>
-       {segments.map(({item,start,end,track}) => <button key={item.id} type="button" className="month-event-bar" data-track={track} data-search-key={'event-' + item.eventId} style={{top: track * 12, left: (start / 1440 * 100) + '%', width: 'max(8px, ' + ((end-start)/1440*100) + '%)', color: item.color}} title={item.title + ' · ' + item.date + ' ' + item.time + ' — ' + item.endDate + ' ' + item.endTime} aria-label={item.title + '，日程轨道' + (track+1)} onClick={() => onOpen(item)}><span /></button>)}
-     </div></div>
-     {hiddenEvents > 0 && <button className="month-more" aria-label={date + '还有' + hiddenEvents + '条日程，查看当天'} onClick={onMore}>+{hiddenEvents}</button>}
-   </div>
- </div>;
+
+  const rows = Math.max(1, Math.floor((size.height - 28) / 21));
+  const shown = items.length > rows ? rows - 1 : items.length;
+  return <div className="month-chips" inert={picking} aria-hidden={picking || undefined}>
+    {items.slice(0, shown).map(item => {
+      const time = item.date < date ? "跨日" : item.time;
+      const label = time + " " + item.title;
+      return <button key={item.id} type="button"
+        className={"month-chip" + (item.occurrenceDone ? " is-done" : "")}
+        data-search-key={item.kind + "-" + (item.eventId || item.todoId)}
+        style={{"--event-color":item.color}}
+        title={label} aria-label={(item.kind === "todo" ? "待办 " : "日程 ") + label}
+        onClick={() => onOpen(item)}>{label}</button>;
+    })}
+    {shown < items.length && <button className="chip-more" onClick={onMore}
+      aria-label={date + "查看全部安排"}>+{items.length - shown} 更多</button>}
+  </div>;
 }

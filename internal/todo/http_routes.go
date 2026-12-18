@@ -1,4 +1,4 @@
-package handler
+package todo
 
 import (
 	"errors"
@@ -6,7 +6,6 @@ import (
 	apperrors "note/internal/errors"
 	"note/internal/middleware"
 	"note/internal/model"
-	todoapp "note/internal/todo"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -37,7 +36,7 @@ func (h *TodoHandler) CreateTodo(c *gin.Context) {
 	}
 
 	// 组装command
-	command := todoapp.CreateCommand{
+	command := CreateCommand{
 		Title:       req.Title,
 		Content:     req.Content,
 		Color:       req.Color,
@@ -118,7 +117,7 @@ func (h *TodoHandler) ListTodos(c *gin.Context) {
 		return
 	}
 
-	page, err := h.service.List(c.Request.Context(), todoapp.ListQuery{
+	page, err := h.service.List(c.Request.Context(), ListQuery{
 		Page:     q.Page,
 		PageSize: q.PageSize,
 		UserID:   userID,
@@ -207,7 +206,7 @@ func (h *TodoHandler) PatchTodo(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
 		return
 	}
-	command := todoapp.PatchCommand{
+	command := PatchCommand{
 		Title:      req.Title,
 		Content:    req.Content,
 		Color:      req.Color,

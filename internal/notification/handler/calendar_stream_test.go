@@ -31,7 +31,7 @@ func TestStreamCalendarKeepsNotificationRevision(t *testing.T) {
 	c.Request = httptest.NewRequest("GET", "/", nil)
 	c.Set(middleware.UserIDKey, uint(8))
 	c.Set(middleware.AccessExpiresAtKey, time.Now().Add(time.Minute))
-	NewNotificationHandler(svc, hub).Stream(c)
+	NewHTTPHandler(svc, hub).Stream(c)
 	body := rec.Body.String()
 	if calls != 1 || strings.Count(body, "event:notification.snapshot") != 1 ||
 		!strings.Contains(body, "event:cldr\ndata:"+data) ||

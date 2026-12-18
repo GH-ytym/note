@@ -12,13 +12,12 @@ import (
 	"strconv"
 	"time"
 
-	apperrors "note/internal/errors"
-	"note/internal/middleware"
-	"note/internal/notification"
-
 	"github.com/gin-contrib/sse"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	apperrors "note/internal/errors"
+	"note/internal/middleware"
+	notification "note/internal/notification"
 )
 
 type NotificationHandler struct {
@@ -48,7 +47,7 @@ func (h *NotificationHandler) MarkRead(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-func NewNotificationHandler(
+func NewHTTPHandler(
 	service notification.Service,
 	hub *notification.Hub, //把同一个hub传给handler
 ) *NotificationHandler {

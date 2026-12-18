@@ -1,9 +1,8 @@
-package handler
+package calendar
 
 import (
 	"errors"
 	"net/http"
-	"note/internal/calendar"
 	apperrors "note/internal/errors"
 	"note/internal/middleware"
 	"time"
@@ -11,12 +10,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type CalendarHandler struct {
-	service calendar.Service
+type CalendarQuery struct {
+	GroupID uint   `form:"group_id" binding:"omitempty,min=1"`
+	From    string `form:"from" binding:"required"`
+	To      string `form:"to" binding:"required"`
 }
 
-func NewCalendarHandler(
-	service calendar.Service,
+type CalendarHandler struct {
+	service Service
+}
+
+func NewHTTPHandler(
+	service Service,
 ) *CalendarHandler {
 	return &CalendarHandler{service: service}
 }

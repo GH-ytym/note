@@ -1,4 +1,4 @@
-package handler
+package group
 
 import (
 	"note/internal/model"
@@ -8,6 +8,14 @@ import (
 type CreateGroupRequest struct {
 	Policy model.GroupPolicy `json:"policy"`
 	Name   string            `json:"name" binding:"required,max=80"`
+}
+
+type UserSummaryResponse struct {
+	ID       uint   `json:"id"`
+	Username string `json:"username"`
+	Suffix   int    `json:"suffix"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
 }
 
 type GroupResponse struct {

@@ -1,26 +1,24 @@
-package handler
+package profile
 
 import (
 	"errors"
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"net/http"
 	"note/internal/middleware"
 	"note/internal/model"
-	"note/internal/profile"
-
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
-type ProfileHandler struct{ service *profile.Service }
+type ProfileHandler struct{ service *Service }
 
-func NewProfileHandler(service *profile.Service) *ProfileHandler { return &ProfileHandler{service} }
+func NewHTTPHandler(service *Service) *ProfileHandler { return &ProfileHandler{service} }
 func (h *ProfileHandler) response(c *gin.Context, user model.User, err error) {
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "请重新登录"})
-	case errors.Is(err, profile.ErrInvalidImage):
+	case errors.Is(err, ErrInvalidImage):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-	case errors.Is(err, profile.ErrStorageUnavailable):
+	case errors.Is(err, ErrStorageUnavailable):
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": err.Error()})
 	case err != nil:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "保存用户资料失败"})
@@ -37,7 +35,7 @@ func (h *ProfileHandler) Me(c *gin.Context) {
 }
 func (h *ProfileHandler) UploadAvatar(c *gin.Context) {
 	// ParseMultipartForm 可能把大文件落盘，因此这里以流式方式读取，不调用 FormFile。
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, profile.MaxUploadBytes+(64<<10))
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, MaxUploadBytes+(64<<10))
 	reader, err := c.Request.MultipartReader()
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请用 multipart/form-data 上传 avatar 文件"})

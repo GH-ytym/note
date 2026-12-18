@@ -1,4 +1,4 @@
-package handler
+package todo
 
 import (
 	"time"
@@ -97,13 +97,6 @@ type PatchTodoRequest struct {
 	Version    uint              `json:"version" binding:"required,min=1"`
 	// nil 表示请求没传；指向空切片表示用户明确清空日期。
 	CustomDates *[]string `json:"custom_dates"`
-}
-
-// DTO of calender query
-type CalendarQuery struct {
-	GroupID uint   `form:"group_id" binding:"omitempty,min=1"`
-	From    string `form:"from" binding:"required"`
-	To      string `form:"to" binding:"required"`
 }
 
 // DTO of single occurence

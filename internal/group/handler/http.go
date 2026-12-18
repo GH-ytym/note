@@ -15,7 +15,7 @@ type GroupHandler struct {
 	service group.Service
 }
 
-func NewGroupHandler(service group.Service) *GroupHandler {
+func NewHTTPHandler(service group.Service) *GroupHandler {
 	return &GroupHandler{service: service}
 }
 
@@ -26,12 +26,12 @@ func (h *GroupHandler) Review(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
 		return
 	}
-	var uri ReviewGroupJoinURI
+	var uri group.ReviewGroupJoinURI
 	if err := c.ShouldBindUri(&uri); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "申请 ID 不合法"})
 		return
 	}
-	var req ReviewGroupJoinRequest
+	var req group.ReviewGroupJoinRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "decision 必须为 accept 或 reject"})
 		return
@@ -61,7 +61,7 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
 		return
 	}
-	var uri GroupURI
+	var uri group.GroupURI
 	if err := c.ShouldBindUri(&uri); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "群组 ID 不合法"})
 		return
@@ -83,14 +83,14 @@ func (h *GroupHandler) ListMembers(c *gin.Context) {
 		return
 	}
 
-	response := make([]GroupMemberResponse, 0, len(items))
+	response := make([]group.GroupMemberResponse, 0, len(items))
 	for _, item := range items {
 		if item.User == nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "群成员资料缺失"})
 			return
 		}
-		response = append(response, GroupMemberResponse{
-			UserSummaryResponse: UserSummaryResponse{
+		response = append(response, group.GroupMemberResponse{
+			UserSummaryResponse: group.UserSummaryResponse{
 				ID: item.User.ID, Username: item.User.Username, Suffix: item.User.Suffix,
 				Nickname: item.User.Nickname, Avatar: item.User.Avatar,
 			},
@@ -106,7 +106,7 @@ func (h *GroupHandler) DismissGroup(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录"})
 		return
 	}
-	var uri GroupURI
+	var uri group.GroupURI
 	if err := c.ShouldBindUri(&uri); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "群组 ID 不合法"})
 		return
@@ -138,7 +138,7 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 		return
 	}
 
-	var req CreateGroupRequest
+	var req group.CreateGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "群名必填，且不能超过80个字符",
@@ -176,7 +176,7 @@ func (h *GroupHandler) CreateGroup(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, GroupResponse{
+	c.JSON(http.StatusCreated, group.GroupResponse{
 		ID:        item.ID,
 		Name:      item.Name,
 		OwnerID:   item.OwnerID,
@@ -209,9 +209,9 @@ func (h *GroupHandler) MyGroups(c *gin.Context) {
 		return
 	}
 
-	result := make([]GroupResponse, 0, len(items))
+	result := make([]group.GroupResponse, 0, len(items))
 	for _, item := range items {
-		result = append(result, GroupResponse{
+		result = append(result, group.GroupResponse{
 			ID:        item.ID,
 			Name:      item.Name,
 			OwnerID:   item.OwnerID,
@@ -231,7 +231,7 @@ func (h *GroupHandler) JoinGroup(c *gin.Context) {
 		return
 	}
 
-	var req JoinGroupRequest
+	var req group.JoinGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请提供群号"})
 		return
@@ -280,13 +280,13 @@ func (h *GroupHandler) QuitGroup(c *gin.Context) {
 		return
 	}
 
-	var uri GroupURI
+	var uri group.GroupURI
 	if err := c.ShouldBindUri(&uri); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "群组 ID 不合法"})
 		return
 	}
 
-	var req QuitGroupRequest
+	var req group.QuitGroupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "请求格式错误，target 必须是正整数",

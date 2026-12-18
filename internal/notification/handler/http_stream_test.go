@@ -62,7 +62,7 @@ func TestStreamQueuedEvents(t *testing.T) {
 			c.Request = httptest.NewRequest("GET", "/", nil)
 			c.Set(middleware.UserIDKey, uint(8))
 			c.Set(middleware.AccessExpiresAtKey, time.Now().Add(time.Minute))
-			NewNotificationHandler(svc, hub).Stream(c)
+			NewHTTPHandler(svc, hub).Stream(c)
 			var got []string
 			for _, line := range strings.Split(rec.Body.String(), "\n") {
 				if strings.HasPrefix(line, "data:") {
@@ -108,7 +108,7 @@ func TestStreamOverflowAndCancellation(t *testing.T) {
 		c.Set(middleware.UserIDKey, uint(8))
 		c.Set(middleware.AccessExpiresAtKey, time.Now().Add(time.Minute))
 		done := make(chan struct{})
-		go func() { defer close(done); NewNotificationHandler(svc, hub).Stream(c) }()
+		go func() { defer close(done); NewHTTPHandler(svc, hub).Stream(c) }()
 		select {
 		case <-done:
 		case <-time.After(time.Second):

@@ -1,13 +1,11 @@
-package handler
+package calendar
 
 import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
-	"note/internal/calendar"
 	"note/internal/event"
 	"note/internal/middleware"
-	"note/internal/model"
 	"note/internal/todo"
 	"testing"
 	"time"
@@ -17,9 +15,9 @@ import (
 
 type calendarStub struct{ actorID, groupID uint }
 
-func (s *calendarStub) Get(_ context.Context, actor, groupID uint, _, _ time.Time) (calendar.Result, error) {
+func (s *calendarStub) Get(_ context.Context, actor, groupID uint, _, _ time.Time) (Result, error) {
 	s.actorID, s.groupID = actor, groupID
-	result := calendar.Result{Todos: []todo.CalendarOccurrence{}, Events: []event.CalendarOccurrence{}}
+	result := Result{Todos: []todo.CalendarOccurrence{}, Events: []event.CalendarOccurrence{}}
 	for _, id := range []uint{10, 20} {
 		if groupID == 0 || groupID == id {
 			result.Todos = append(result.Todos, todo.CalendarOccurrence{TodoID: id, GroupID: id})
@@ -34,7 +32,7 @@ func TestCalendarGroupFilterKeepsAuthenticatedIdentity(t *testing.T) {
 	service := &calendarStub{}
 	r := gin.New()
 	r.Use(func(c *gin.Context) { c.Set(middleware.UserIDKey, uint(7)); c.Next() })
-	r.GET("/calendar", NewCalendarHandler(service).GetCalendar)
+	r.GET("/calendar", NewHTTPHandler(service).GetCalendar)
 	for _, tc := range []struct {
 		suffix string
 		code   int
@@ -52,7 +50,7 @@ func TestCalendarGroupFilterKeepsAuthenticatedIdentity(t *testing.T) {
 			continue
 		}
 		var result struct {
-			Data calendar.Result `json:"data"`
+			Data Result `json:"data"`
 		}
 		if err := json.Unmarshal(res.Body.Bytes(), &result); err != nil {
 			t.Fatal(err)
@@ -62,22 +60,6 @@ func TestCalendarGroupFilterKeepsAuthenticatedIdentity(t *testing.T) {
 		}
 		if tc.count == 1 && (result.Data.Todos[0].GroupID != 10 || result.Data.Events[0].GroupID != 10) {
 			t.Fatal("mixed group calendar")
-		}
-	}
-}
-
-func TestDetailPermissionsForCurrentActor(t *testing.T) {
-	item := model.Todo{ID: 1, CreatorID: 1, Members: []model.TodoMember{{UserID: 1, Role: model.TodoEditor}, {UserID: 2, Role: model.TodoViewer}, {UserID: 3, Role: model.TodoEditor}}}
-	eventItem := model.Event{ID: 1, CreatorID: 1, Members: []model.EventMember{{UserID: 1, Role: model.EventEditor}, {UserID: 2, Role: model.EventViewer}, {UserID: 3, Role: model.EventEditor}}}
-	for _, tc := range []struct {
-		actor uint
-		role  string
-		count int
-	}{{1, "editor", 3}, {2, "viewer", 0}, {3, "editor", 0}} {
-		todoResponse := newTodoDetailResponse(item, tc.actor)
-		eventResponse := newEventDetailResponse(eventItem, tc.actor)
-		if string(todoResponse.MyRole) != tc.role || len(todoResponse.MemberRoles) != tc.count || string(eventResponse.MyRole) != tc.role || len(eventResponse.MemberRoles) != tc.count {
-			t.Fatalf("actor %d: %+v, %+v", tc.actor, todoResponse, eventResponse)
 		}
 	}
 }

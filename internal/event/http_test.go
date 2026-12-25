@@ -1,4 +1,4 @@
-package handler
+package event
 
 import (
 	"context"
@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	apperrors "note/internal/errors"
-	"note/internal/event"
 	"note/internal/middleware"
 	"note/internal/model"
 	"strings"
@@ -18,13 +17,13 @@ import (
 
 type mockEventService struct {
 	createCalls int
-	received    event.CreateCommand
+	received    CreateCommand
 	result      model.Event
 	createErr   error
 }
 
-func (m *mockEventService) List(_ context.Context, _ event.ListQuery) (event.Page, error) {
-	return event.Page{}, nil
+func (m *mockEventService) List(_ context.Context, _ ListQuery) (Page, error) {
+	return Page{}, nil
 }
 func (m *mockEventService) Delete(_ context.Context, _, _ uint) error { return m.createErr }
 func (m *mockEventService) PatchRole(_ context.Context, _, _ uint, _ []uint, _ model.EventRole) error {
@@ -34,13 +33,13 @@ func (m *mockEventService) PatchRole(_ context.Context, _, _ uint, _ []uint, _ m
 func (m *mockEventService) Get(_ context.Context, _, _ uint) (model.Event, error) {
 	return m.result, m.createErr
 }
-func (m *mockEventService) Patch(_ context.Context, _, _ uint, _ event.PatchCommand) (model.Event, error) {
+func (m *mockEventService) Patch(_ context.Context, _, _ uint, _ PatchCommand) (model.Event, error) {
 	return m.result, m.createErr
 }
 
 func (m *mockEventService) Create(
 	_ context.Context,
-	cmd event.CreateCommand,
+	cmd CreateCommand,
 ) (model.Event, error) {
 	m.createCalls++
 	m.received = cmd
@@ -52,7 +51,7 @@ func (m *mockEventService) ListInRange(
 	_, _ uint,
 	_ time.Time,
 	_ time.Time,
-) ([]event.CalendarOccurrence, error) {
+) ([]CalendarOccurrence, error) {
 	return nil, nil
 }
 
@@ -62,18 +61,18 @@ func TestCreateEventHandler(t *testing.T) {
 	service := &mockEventService{
 		result: model.Event{
 			ID:    1,
-			Title: "项目会议",
+			Title: "椤圭洰浼氳",
 		},
 	}
-	eventHandler := NewEventHandler(service)
+	eventHandler := NewHTTPHandler(service)
 
 	router := gin.New()
 	router.Use(func(c *gin.Context) { c.Set(middleware.UserIDKey, uint(7)); c.Next() })
 	router.POST("/events", eventHandler.CreateEvent)
 
 	body := `{
-		"group_id":1, "title": "项目会议",
-		"content": "讨论 Event 功能",
+		"group_id":1, "title": "椤圭洰浼氳",
+		"content": "璁ㄨ Event 鍔熻兘",
 		"color": "#AABBCC",
 		"starts_at": "2026-09-03T10:00:00+08:00",
 		"ends_at": "2026-09-03T11:00:00+08:00",
@@ -108,11 +107,11 @@ func TestCreateEventHandler(t *testing.T) {
 		)
 	}
 
-	if service.received.Title != "项目会议" {
+	if service.received.Title != "椤圭洰浼氳" {
 		t.Errorf(
 			"command Title = %q, want %q",
 			service.received.Title,
-			"项目会议",
+			"椤圭洰浼氳",
 		)
 	}
 	if service.received.GroupID != 1 || service.received.CreatorID != 7 {
@@ -123,11 +122,11 @@ func TestCreateEventHandler(t *testing.T) {
 		t.Fatal("command Content is nil")
 	}
 
-	if *service.received.Content != "讨论 Event 功能" {
+	if *service.received.Content != "璁ㄨ Event 鍔熻兘" {
 		t.Errorf(
 			"command Content = %q, want %q",
 			*service.received.Content,
-			"讨论 Event 功能",
+			"璁ㄨ Event 鍔熻兘",
 		)
 	}
 
@@ -171,7 +170,7 @@ func TestCreateEventHandlerRejectsInvalidRequest(t *testing.T) {
 		{
 			name: "invalid start time",
 			body: `{
-				"group_id":1, "title":"项目会议",
+				"group_id":1, "title":"椤圭洰浼氳",
 				"starts_at":"not-a-time",
 				"ends_at":"2026-09-03T11:00:00+08:00"
 			}`,
@@ -240,8 +239,8 @@ func TestCreateEventHandlerMapsServiceErrors(t *testing.T) {
 	}
 
 	validBody := `{
-		"group_id":1, "title":"项目会议",
-		"content":"讨论 Event 功能",
+		"group_id":1, "title":"椤圭洰浼氳",
+		"content":"璁ㄨ Event 鍔熻兘",
 		"color":"#AABBCC",
 		"starts_at":"2026-09-03T10:00:00+08:00",
 		"ends_at":"2026-09-03T11:00:00+08:00",
@@ -272,10 +271,10 @@ func TestCreateEventHandlerMapsServiceErrors(t *testing.T) {
 }
 
 func performCreateEventRequest(
-	service event.Service,
+	service Service,
 	body string,
 ) *httptest.ResponseRecorder {
-	eventHandler := NewEventHandler(service)
+	eventHandler := NewHTTPHandler(service)
 	router := gin.New()
 	router.Use(func(c *gin.Context) { c.Set(middleware.UserIDKey, uint(7)); c.Next() })
 	router.POST("/events", eventHandler.CreateEvent)
@@ -290,4 +289,18 @@ func performCreateEventRequest(
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
 	return response
+}
+
+func TestDetailPermissionsForCurrentActor(t *testing.T) {
+	item := model.Event{ID: 1, CreatorID: 1, Members: []model.EventMember{{UserID: 1, Role: model.EventEditor}, {UserID: 2, Role: model.EventViewer}, {UserID: 3, Role: model.EventEditor}}}
+	for _, tc := range []struct {
+		actor uint
+		role  string
+		count int
+	}{{1, "editor", 3}, {2, "viewer", 0}, {3, "editor", 0}} {
+		response := newEventDetailResponse(item, tc.actor)
+		if string(response.MyRole) != tc.role || len(response.MemberRoles) != tc.count {
+			t.Fatalf("actor %d: %+v", tc.actor, response)
+		}
+	}
 }

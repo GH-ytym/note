@@ -73,6 +73,7 @@ Desktop.ini
 # Temporary and backup files
 /internal/_backup/
 /deploy/cloud/backups/
+/docs/architecture/
 *.tmp
 *.temp
 *.swp

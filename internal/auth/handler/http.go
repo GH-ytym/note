@@ -44,7 +44,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	//jwt的清空在前端
 }
 
-func NewAuthHandler(
+func NewHTTPHandler(
 	service auth.Service,
 	tokens *auth.TokenManager,
 	refresh *auth.RefreshStore,

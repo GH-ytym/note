@@ -1,12 +1,12 @@
-package handler
+package event
 
 import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	apperrors "note/internal/errors"
-	"note/internal/event"
 	"note/internal/middleware"
 	"note/internal/model"
 
@@ -15,7 +15,7 @@ import (
 
 // EventHandler translates Event HTTP requests into Event service calls.
 type EventHandler struct {
-	service event.Service
+	service Service
 }
 
 func (h *EventHandler) GetEvent(c *gin.Context) {
@@ -50,7 +50,7 @@ func (h *EventHandler) PatchEvent(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "invalid request body"})
 		return
 	}
-	item, err := h.service.Patch(c.Request.Context(), uint(id), userID, event.PatchCommand{Title: req.Title, Content: req.Content, StartsAt: req.StartsAt, EndsAt: req.EndsAt, Version: req.Version})
+	item, err := h.service.Patch(c.Request.Context(), uint(id), userID, PatchCommand{Title: req.Title, Content: req.Content, StartsAt: req.StartsAt, EndsAt: req.EndsAt, Version: req.Version})
 	if eventResponseError(c, err) {
 		return
 	}
@@ -84,7 +84,7 @@ func eventResponseError(c *gin.Context, err error) bool {
 	return true
 }
 
-func NewEventHandler(service event.Service) *EventHandler {
+func NewHTTPHandler(service Service) *EventHandler {
 	return &EventHandler{service: service}
 }
 
@@ -100,12 +100,12 @@ func (h *EventHandler) CreateEvent(c *gin.Context) {
 		})
 		return
 	}
-	customDates, err := parseCustomDates(req.CustomDates)
+	customDates, err := parseEventCustomDates(req.CustomDates)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid custom date"})
 		return
 	}
-	command := event.CreateCommand{
+	command := CreateCommand{
 		GroupID:     req.GroupID,
 		CreatorID:   userID,
 		Title:       req.Title,
@@ -141,7 +141,7 @@ func (h *EventHandler) ListEvents(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
 		return
 	}
-	page, err := h.service.List(c.Request.Context(), event.ListQuery{GroupID: uri.GroupID, UserID: userID, Page: query.Page, PageSize: query.PageSize})
+	page, err := h.service.List(c.Request.Context(), ListQuery{GroupID: uri.GroupID, UserID: userID, Page: query.Page, PageSize: query.PageSize})
 	if eventResponseError(c, err) {
 		return
 	}
@@ -179,7 +179,7 @@ func (h *EventHandler) PatchRoles(c *gin.Context) {
 		return
 	}
 	// 沿用 Todo DTO：1 设置为 editor，2 设置为 viewer。
-	var req RolesRequest
+	var req PatchEventRolesRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
 		return
@@ -192,4 +192,16 @@ func (h *EventHandler) PatchRoles(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func parseEventCustomDates(values []string) ([]time.Time, error) {
+	dates := make([]time.Time, 0, len(values))
+	for _, value := range values {
+		date, err := time.Parse(time.DateOnly, value)
+		if err != nil {
+			return nil, err
+		}
+		dates = append(dates, date)
+	}
+	return dates, nil
 }

@@ -73,7 +73,7 @@ func TestStreamPeriodicCheck(t *testing.T) {
 				}
 				c.Set(middleware.AccessExpiresAtKey, exp)
 				done := make(chan struct{})
-				go func() { defer close(done); NewNotificationHandler(svc, hub).Stream(c) }()
+				go func() { defer close(done); NewHTTPHandler(svc, hub).Stream(c) }()
 				synctest.Wait()
 				if reads != 1 || checks != 0 {
 					t.Fatalf("initial reads=%d checks=%d", reads, checks)

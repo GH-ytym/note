@@ -1,10 +1,28 @@
-package handler
+package event
 
 import (
 	"time"
 
 	"note/internal/model"
 )
+
+type UserSummaryResponse struct {
+	ID       uint   `json:"id"`
+	Username string `json:"username"`
+	Suffix   int    `json:"suffix"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
+}
+
+type EventMemberRoleResponse struct {
+	UserID uint   `json:"user_id"`
+	Role   string `json:"role"`
+}
+
+type PatchEventRolesRequest struct {
+	UserIDs []uint `json:"user_ids" binding:"required,min=1,max=100,dive,min=1"`
+	Role    uint   `json:"role" binding:"required,oneof=1 2"`
+}
 
 type CreateEventRequest struct {
 	GroupID     uint             `json:"group_id" binding:"required,min=1"`
@@ -37,13 +55,13 @@ type PatchEventRequest struct {
 
 type EventDetailResponse struct {
 	model.Event
-	Creator     *UserSummaryResponse `json:"creator"`
-	MyRole      model.EventRole      `json:"my_role"`
-	MemberRoles []MemberRoleResponse `json:"member_roles"`
+	Creator     *UserSummaryResponse      `json:"creator"`
+	MyRole      model.EventRole           `json:"my_role"`
+	MemberRoles []EventMemberRoleResponse `json:"member_roles"`
 }
 
 func newEventDetailResponse(item model.Event, actorIDs ...uint) EventDetailResponse {
-	response := EventDetailResponse{Event: item, MyRole: model.EventViewer, MemberRoles: make([]MemberRoleResponse, 0)}
+	response := EventDetailResponse{Event: item, MyRole: model.EventViewer, MemberRoles: make([]EventMemberRoleResponse, 0)}
 	var actorID uint
 	if len(actorIDs) > 0 {
 		actorID = actorIDs[0]
@@ -56,7 +74,7 @@ func newEventDetailResponse(item model.Event, actorIDs ...uint) EventDetailRespo
 			response.MyRole = member.Role
 		}
 		if actorID == item.CreatorID {
-			response.MemberRoles = append(response.MemberRoles, MemberRoleResponse{UserID: member.UserID, Role: string(member.Role)})
+			response.MemberRoles = append(response.MemberRoles, EventMemberRoleResponse{UserID: member.UserID, Role: string(member.Role)})
 		}
 	}
 	if item.Creator != nil {
